@@ -1,6 +1,7 @@
 window.RufflePlayer = window.RufflePlayer || {};
 window.RufflePlayer.config = {
   publicPath: "ruffle/", autoplay: "on", unmuteOverlay: "hidden", splashScreen: false,
+  openUrlMode: "deny",
   letterbox: "on", warnOnUnsupportedContent: false, contextMenu: "off", backgroundColor: "#000000"
 };
 const player = window.RufflePlayer.newest().createPlayer();
