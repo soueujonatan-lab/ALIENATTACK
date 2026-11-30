@@ -8,38 +8,23 @@ const player = window.RufflePlayer.newest().createPlayer();
 document.getElementById("game").appendChild(player);
 player.load("game.swf");
 
-const CODES = {
-  KeyW: [87, "w"], KeyA: [65, "a"], KeyS: [83, "s"], KeyD: [68, "d"],
-  ArrowUp: [38, "ArrowUp"], ArrowLeft: [37, "ArrowLeft"], ArrowDown: [40, "ArrowDown"], ArrowRight: [39, "ArrowRight"],
-  KeyR: [82, "r"], Space: [32, " "], Digit1: [49, "1"], Digit2: [50, "2"], Digit3: [51, "3"]
+const DIRS = {
+  up: [["KeyW", 87, "w"], ["ArrowUp", 38, "ArrowUp"]],
+  left: [["KeyA", 65, "a"], ["ArrowLeft", 37, "ArrowLeft"]],
+  down: [["KeyS", 83, "s"], ["ArrowDown", 40, "ArrowDown"]],
+  right: [["KeyD", 68, "d"], ["ArrowRight", 39, "ArrowRight"]]
 };
-const SCHEMES = {
-  WASD: { up: "KeyW", left: "KeyA", down: "KeyS", right: "KeyD" },
-  SETAS: { up: "ArrowUp", left: "ArrowLeft", down: "ArrowDown", right: "ArrowRight" }
-};
-let scheme = "WASD";
-try { scheme = localStorage.getItem("aat2scheme") || "WASD"; } catch (e) {}
-if (!SCHEMES[scheme]) scheme = "WASD";
+const BTN = { Digit1: [49, "1"], Digit2: [50, "2"], Digit3: [51, "3"], KeyR: [82, "r"], Space: [32, " "] };
 const held = new Set();
 
-function key(code, on) {
+function send(code, kc, k, on) {
   if (on === held.has(code)) return;
   on ? held.add(code) : held.delete(code);
-  const [kc, k] = CODES[code];
   player.dispatchEvent(new KeyboardEvent(on ? "keydown" : "keyup",
     { code, key: k, keyCode: kc, which: kc, bubbles: true, cancelable: true, composed: true }));
 }
-function releaseMoves() { for (const c of Object.values(SCHEMES.WASD).concat(Object.values(SCHEMES.SETAS))) key(c, false); }
-
-const modeBtn = document.getElementById("mode");
-const showMode = () => (modeBtn.textContent = "Mover: " + scheme);
-showMode();
-modeBtn.addEventListener("click", () => {
-  releaseMoves();
-  scheme = scheme === "WASD" ? "SETAS" : "WASD";
-  try { localStorage.setItem("aat2scheme", scheme); } catch (e) {}
-  showMode();
-});
+function dir(name, on) { DIRS[name].forEach(([c, kc, k]) => send(c, kc, k, on)); }
+function releaseMoves() { Object.keys(DIRS).forEach(n => dir(n, false)); }
 
 const pad = document.getElementById("pad"), knob = document.getElementById("knob");
 let padId = null;
@@ -49,9 +34,9 @@ function padMove(e) {
   const d = Math.hypot(dx, dy) || 1, c = Math.min(d, R) / d;
   dx *= c; dy *= c;
   knob.style.transform = `translate(${dx}px,${dy}px)`;
-  const dead = R * 0.3, m = SCHEMES[scheme];
-  key(m.left, dx < -dead); key(m.right, dx > dead);
-  key(m.up, dy < -dead); key(m.down, dy > dead);
+  const dead = R * 0.3;
+  dir("left", dx < -dead); dir("right", dx > dead);
+  dir("up", dy < -dead); dir("down", dy > dead);
 }
 pad.addEventListener("pointerdown", e => { padId = e.pointerId; pad.setPointerCapture(e.pointerId); padMove(e); e.preventDefault(); });
 pad.addEventListener("pointermove", e => { if (e.pointerId === padId) padMove(e); });
@@ -60,9 +45,9 @@ pad.addEventListener("pointerup", padEnd);
 pad.addEventListener("pointercancel", padEnd);
 
 document.querySelectorAll("#btns .b").forEach(b => {
-  const c = b.dataset.k;
-  b.addEventListener("pointerdown", e => { b.setPointerCapture(e.pointerId); key(c, true); e.preventDefault(); });
-  const up = () => key(c, false);
+  const c = b.dataset.k, [kc, k] = BTN[c];
+  b.addEventListener("pointerdown", e => { b.setPointerCapture(e.pointerId); send(c, kc, k, true); e.preventDefault(); });
+  const up = () => send(c, kc, k, false);
   b.addEventListener("pointerup", up);
   b.addEventListener("pointercancel", up);
 });
